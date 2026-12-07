@@ -262,6 +262,12 @@ exports.handler=async(event)=>{
     }
     const buf=await download();
     if(!buf) return {statusCode:502,headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({error:'تعذّر تنزيل ملف الاختبارات'})};
+    // تشخيص آمن (بلا أسرار): أسماء الأوراق وعدد البطاقات ومفاتيحها — يساعد على معرفة سبب عدم ظهور تفاصيل الاختبار
+    if(event&&event.queryStringParameters&&event.queryStringParameters.debug){
+      const wb=XLSX.read(buf,{type:'buffer'}); let cards={}; let err=''; try{ cards=readCards(wb); }catch(e){ err=String(e&&e.message||e); }
+      const out=build(buf,false); const used=[]; out.weeks.forEach(w=>Object.keys(w.sections).forEach(sc=>w.sections[sc].forEach(d=>d.exams.forEach(x=>used.push(w.num+'|'+d.day+'|'+sc+'|'+x.code+(x.card?'  ✔ بطاقة':'  ✘ بلا بطاقة'))))));
+      return {statusCode:200,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'},body:JSON.stringify({sheets:wb.SheetNames,cardsSheet:wb.SheetNames.find(n=>/^(cards|exam[_ ]?cards)$/i.test(n.trim()))||null,cardsRead:Object.keys(cards).length,cardKeys:Object.keys(cards).slice(0,40),cardsError:err,examsInSchedule:used.slice(0,60)},null,2)};
+    }
     return {statusCode:200,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':audit?'no-store':'public, max-age=300'},body:JSON.stringify(build(buf,audit))};
   }catch(e){return {statusCode:500,headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify({error:String(e&&e.message||e)})};}
 };
