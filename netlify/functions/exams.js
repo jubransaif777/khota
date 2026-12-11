@@ -136,13 +136,27 @@ function parseDayCols(ws,maxRow){
     for(let c=2;c<=12;c++){ const t=clean(cell(ws,r,c)); if(!t||t.length>30) continue; const d=dayToken(t); if(d&&!m[d]){ m[d]=c; n++; } }
     if(n>=3){ hr=r; map=m; break; } }
   if(!hr) return null;
-  const bookings={}; SECTIONS.forEach(x=>bookings[x]={});
+  const bookings={}; SECTIONS.forEach(x=>bookings[x]={}); const inline={};
   for(let r=hr+1;r<=maxRow;r++){
     const lab=clean(cell(ws,r,1)).toUpperCase().replace(/\s+/g,''); if(!isSection(lab)) continue;
     if(!bookings[lab]) bookings[lab]={};   // الشعبة تُعرَف من صفّها ولو لم يكن لها اختبار
     for(const [d,c] of Object.entries(map)){
-      const codes=clean(cell(ws,r,c)).toUpperCase().split(/[\s,،;+\/&]+/).filter(Boolean);
-      if(codes.length){ if(!bookings[lab]) bookings[lab]={}; bookings[lab][d]=(bookings[lab][d]||[]).concat(codes); }
+      // الخانة: «MA» أو «MA, AR»، وبالتفاصيل (سطر لكل اختبار): «IS | سورة البروج | ص 10-15 | اختبار قصير | 20 | كتاب الطالب»
+      const raw=String(cell(ws,r,c)==null?'':cell(ws,r,c)).split(/\r?\n/);
+      for(const line of raw){
+        const parts=line.split(/[|｜│]/).map(x=>clean(x));
+        if(parts.length>1 && parts[0]){
+          const code=parts[0].toUpperCase().replace(/\s+/g,'');
+          if(!bookings[lab]) bookings[lab]={};
+          bookings[lab][d]=(bookings[lab][d]||[]).concat([code]);
+          const card={title:parts[1]||'',pages:parts[2]||'',type:parts[3]||'',marks:parts[4]||'',sources:parts[5]||''};
+          if(card.title||card.pages||card.type||card.marks||card.sources){
+            ((inline[lab]=inline[lab]||{})[d]=inline[lab][d]||{})[code]=card; }
+        } else {
+          const codes=clean(line).toUpperCase().split(/[\s,،;+\/&]+/).filter(Boolean);
+          if(codes.length){ if(!bookings[lab]) bookings[lab]={}; bookings[lab][d]=(bookings[lab][d]||[]).concat(codes); }
+        }
+      }
     }
   }
   // رقم الأسبوع والتاريخ: بالعنوان («رقم الأسبوع» / «التاريخ») والقيمة تحته
@@ -150,7 +164,7 @@ function parseDayCols(ws,maxRow){
   for(let r=1;r<=Math.min(maxRow,10);r++) for(let c=1;c<=14;c++){ const t=clean(cell(ws,r,c));
     if(!wk && /^رقم الأسبوع|^week\s*no/i.test(t)) wk=clean(cell(ws,r+1,c));
     if(!start && /^التاريخ|^date/i.test(t)) start=parseDate(cell(ws,r+1,c)); }
-  return {bookings,wk,start};
+  return {bookings,wk,start,inline};
 }
 
 function parseWeek(ws){
@@ -158,7 +172,7 @@ function parseWeek(ws){
   const ref=ws['!ref']; if(!ref) return null;
   const maxRow=XLSX.utils.decode_range(ref).e.r+1;
   const dc=parseDayCols(ws,maxRow);
-  if(dc) return {num:dc.wk?+dc.wk:null, start:dc.start, bookings:dc.bookings};
+  if(dc) return {num:dc.wk?+dc.wk:null, start:dc.start, bookings:dc.bookings, inline:dc.inline};
   const wknum=clean(cell(ws,6,13)) || '';
   const start=parseDate(cell(ws,6,10));
   const bookings={}; SECTIONS.forEach(s=>bookings[s]={});
@@ -209,7 +223,7 @@ function build(buf, withAudit){
         const exams=codes.map(code=>{
           const key=num+'|'+tok+'|'+sec+'|'+code;
           usedKeys.add(key);
-          const card=cards[key]||null;
+          const card=(((p.inline||{})[sec]||{})[tok]||{})[code]||cards[key]||null;   // التفاصيل داخل خانة الجدول أولاً ثم تبويب cards
           return {code, subject:SUBJ[code]||code, card};
         });
         return {day:tok, label:alabel, exams};
