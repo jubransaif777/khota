@@ -4,8 +4,7 @@ const guard = require('./lib/guard');
 // ============================================================
 //  محرّك صفحة تعاون المعلمين — محمي بكلمة سرّ خاصة به (منفصلة عن /admin)
 // ============================================================
-const SHARE_URL = process.env.REPORT_SHARE_URL ||
-  "https://emiratesschoolsese-my.sharepoint.com/:x:/g/personal/gubran_algumaei_moe_sch_ae/IQDWatQFXbUpTZuWcfKbG_0tAbAKwwfqofXVFUrnWnwiNwI?e=fZVhNi";
+const SHARE_URL = process.env.REPORT_SHARE_URL || "";   // الرابط يُضبط في Netlify فقط (لا يُكتب في الكود)
 const STAFF_PASSWORD = process.env.REPORT_STAFF_PASSWORD || "";
 
 const SHEETS = [
