@@ -173,6 +173,9 @@
   .sheet.on{transform:translateY(0)}
   .grab{width:38px; height:4px; border-radius:4px; background:var(--line); margin:6px auto 12px}
   .sheet h3{font-size:14px; margin:0 4px 10px; color:var(--muted); font-weight:600}
+  .grid-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .gopt{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 8px;cursor:pointer;color:var(--ink);font-family:inherit;font-size:14px;font-weight:600;text-align:center;direction:ltr}
+  .gopt.sel{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-ink)}
   .opt{width:100%; text-align:inherit; border:1px solid var(--line); background:var(--surface); border-radius:12px;
     padding:13px 15px; margin-bottom:8px; cursor:pointer; color:var(--ink); font-family:inherit; font-size:15.5px;
     font-weight:500; display:flex; align-items:center; justify-content:space-between}
@@ -525,17 +528,15 @@ function initApp(){
   function closeSheet(){scrim.classList.remove('on');sheet.classList.remove('on')}
   function buildOpts(){
     var box=$('classOpts');box.innerHTML='';
-    // v3.4: المجموعة ذات الشعبتين تُعرض شعبةً شعبةً (كالاختبارات)، وذات الشعبة الواحدة كما كانت
+    // v3.4: شبكة رموز الشعب كصفحة الاختبارات (5G1، 5A1، 5A2…)
+    box.className='grid-opts';
     var list=[]; sections.forEach(function(sec){ var ss=(D.sectionsOf||{})[sec.code];
-      if(ss&&ss.length>1) ss.forEach(function(c){ list.push({group:sec.code,sec:c,label:sec.label+' '+ar(+c.replace(/^\d[A-Za-z]/,'')),code:c}) });
-      else list.push({group:sec.code,sec:'',label:sec.label,code:sec.code}); });
+      if(ss&&ss.length>1) ss.forEach(function(c){ list.push({group:sec.code,sec:c,multi:true}) });
+      else list.push({group:sec.code,sec:sec.code+'1',multi:false}); });
     list.forEach(function(o){
-      var subs={};(weeks[wkIndex].sections[o.group]||[]).forEach(function(x){ if(!o.sec||!x.sec||x.sec===o.sec) subs[x.subject]=1 });
-      var n=Object.keys(subs).length;
-      var on=o.group===selCode&&(o.sec?planPick()===o.sec:true);
-      var b=document.createElement('button');b.className='opt'+(on?' sel':'');
-      b.innerHTML='<span>'+o.label+'<small>'+o.code+' · '+ar(n)+' مواد</small></span><span class="tick">✓</span>';
-      b.addEventListener('click',function(){selCode=o.group;if(window.SiteClass){ if(o.sec) SiteClass.setSection(o.sec); else SiteClass.setGroup(o.group); }expandedAll=false;$('toggleAll').textContent='توسيع الكل';renderAll();closeSheet()});
+      var on=o.group===selCode&&(o.multi?planPick()===o.sec:true);
+      var b=document.createElement('button');b.className='gopt'+(on?' sel':'');b.textContent=o.sec;
+      b.addEventListener('click',function(){selCode=o.group;if(window.SiteClass)SiteClass.setSection(o.sec);expandedAll=false;$('toggleAll').textContent='توسيع الكل';renderAll();closeSheet()});
       box.appendChild(b);
     });
   }
