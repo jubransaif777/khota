@@ -4,8 +4,7 @@ const guard = require('./lib/guard');
 // ============================================================
 //  محرّك استعلام التقرير الشهري لولي الأمر — آمن (بحث في الخادم فقط)
 // ============================================================
-const SHARE_URL = process.env.REPORT_SHARE_URL ||
-  "https://emiratesschoolsese-my.sharepoint.com/:x:/g/personal/gubran_algumaei_moe_sch_ae/IQDWatQFXbUpTZuWcfKbG_0tAbAKwwfqofXVFUrnWnwiNwI?e=fZVhNi";
+const SHARE_URL = process.env.REPORT_SHARE_URL || "";   // الرابط يُضبط في Netlify فقط (لا يُكتب في الكود)
 
 const SHEETS = [
   // مواد المجموعة A — المواد الأساسية
