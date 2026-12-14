@@ -512,7 +512,7 @@ function initApp(){
     box.innerHTML='<span>شعبة ابنك:</span><button data-sub="" class="'+(p?'':'on')+'">الكل</button>'+subs.map(function(c){return '<button data-sub="'+c+'" class="'+(p===c?'on':'')+'">'+secLabel(c)+'</button>'}).join('');
     Array.prototype.forEach.call(box.querySelectorAll('button'),function(b){ b.addEventListener('click',function(){ var v=b.getAttribute('data-sub'); if(window.SiteClass){ SiteClass.setGroup(selCode); if(v) SiteClass.setSection(v); else SiteClass.clearSub(); } renderAll(); }); });
   }
-  function renderAll(){renderSubChips();$('classLabel').textContent=labelOf(selCode);renderWeek();renderNotice();
+  function renderAll(){renderSubChips();$('classLabel').textContent=labelOf(selCode)+(planPick()?' '+ar(+planPick().replace(/^\d[A-Za-z]/,'')):'');renderWeek();renderNotice();
     var holiday=!weekHasAny()&&weekNotices().length>0;
     $('glance').style.display=holiday?'none':''; document.querySelector('.listhead').style.display=holiday?'none':'';
     renderGlance();renderTeaser();renderCards()}
@@ -525,12 +525,17 @@ function initApp(){
   function closeSheet(){scrim.classList.remove('on');sheet.classList.remove('on')}
   function buildOpts(){
     var box=$('classOpts');box.innerHTML='';
-    sections.forEach(function(sec){
-      var subs={};(weeks[wkIndex].sections[sec.code]||[]).forEach(function(x){subs[x.subject]=1});
+    // v3.4: المجموعة ذات الشعبتين تُعرض شعبةً شعبةً (كالاختبارات)، وذات الشعبة الواحدة كما كانت
+    var list=[]; sections.forEach(function(sec){ var ss=(D.sectionsOf||{})[sec.code];
+      if(ss&&ss.length>1) ss.forEach(function(c){ list.push({group:sec.code,sec:c,label:sec.label+' '+ar(+c.replace(/^\d[A-Za-z]/,'')),code:c}) });
+      else list.push({group:sec.code,sec:'',label:sec.label,code:sec.code}); });
+    list.forEach(function(o){
+      var subs={};(weeks[wkIndex].sections[o.group]||[]).forEach(function(x){ if(!o.sec||!x.sec||x.sec===o.sec) subs[x.subject]=1 });
       var n=Object.keys(subs).length;
-      var b=document.createElement('button');b.className='opt'+(sec.code===selCode?' sel':'');
-      b.innerHTML='<span>'+sec.label+'<small>'+sec.code+' · '+ar(n)+' مواد</small></span><span class="tick">✓</span>';
-      b.addEventListener('click',function(){selCode=sec.code;if(window.SiteClass)SiteClass.setGroup(sec.code);expandedAll=false;$('toggleAll').textContent='توسيع الكل';renderAll();closeSheet()});
+      var on=o.group===selCode&&(o.sec?planPick()===o.sec:true);
+      var b=document.createElement('button');b.className='opt'+(on?' sel':'');
+      b.innerHTML='<span>'+o.label+'<small>'+o.code+' · '+ar(n)+' مواد</small></span><span class="tick">✓</span>';
+      b.addEventListener('click',function(){selCode=o.group;if(window.SiteClass){ if(o.sec) SiteClass.setSection(o.sec); else SiteClass.setGroup(o.group); }expandedAll=false;$('toggleAll').textContent='توسيع الكل';renderAll();closeSheet()});
       box.appendChild(b);
     });
   }

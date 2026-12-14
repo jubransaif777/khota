@@ -394,7 +394,7 @@ function renderWeek(){
   $('nowTag').style.display=(wkIndex===PLAN.currentWeekIndex)?'inline-block':'none';
   $('weekCenter').classList.toggle('is-now',wkIndex===PLAN.currentWeekIndex);
   $('prevWk').disabled=(wkIndex===0); $('nextWk').disabled=(wkIndex===weeks.length-1);
-  $('classLabel').textContent=labelOf(selCode);
+  $('classLabel').textContent=labelOf(selCode)+(curPick(planSubs())?' '+(+curPick(planSubs()).replace(/^\d[A-Za-z]/,'')):'');
   $('printHead').innerHTML='<h2>ملخص الأسبوع — '+esc(labelOf(selCode))+'</h2><p>'+esc(westify(w.label))+' · '+esc(westify(w.range||''))+' · '+esc(PLAN.school||'')+'</p>';
 }
 function renderNotice(){
@@ -486,11 +486,16 @@ function openSheet(){ buildOpts(); scrim.classList.add('on'); sheet.classList.ad
 function closeSheet(){ scrim.classList.remove('on'); sheet.classList.remove('on'); }
 function buildOpts(){
   var box=$('classOpts'); box.innerHTML='';
-  sections.forEach(function(sec){
-    var subs={}; (weeks[wkIndex].sections[sec.code]||[]).forEach(function(x){subs[x.subject]=1});
-    var b=document.createElement('button'); b.className='opt'+(sec.code===selCode?' sel':'');
-    b.innerHTML='<span>'+esc(sec.label)+'<small>'+esc(sec.code)+' · '+Object.keys(subs).length+' مواد</small></span><span class="tick">✓</span>';
-    b.addEventListener('click',function(){ selCode=sec.code; SC.setGroup(sec.code); render(); closeSheet(); });
+  // v3.4: المجموعة ذات الشعبتين تُعرض شعبةً شعبةً (كالاختبارات)
+  var list=[]; sections.forEach(function(sec){ var ss=(PLAN&&PLAN.sectionsOf||{})[sec.code];
+    if(ss&&ss.length>1) ss.forEach(function(c){ list.push({group:sec.code,sec:c,label:sec.label+' '+(+c.replace(/^\d[A-Za-z]/,'')),code:c}) });
+    else list.push({group:sec.code,sec:'',label:sec.label,code:sec.code}); });
+  list.forEach(function(o){
+    var subs={}; (weeks[wkIndex].sections[o.group]||[]).forEach(function(x){ if(!o.sec||!x.sec||x.sec===o.sec) subs[x.subject]=1 });
+    var on=o.group===selCode&&(o.sec?curPick(planSubs())===o.sec:true);
+    var b=document.createElement('button'); b.className='opt'+(on?' sel':'');
+    b.innerHTML='<span>'+esc(o.label)+'<small>'+esc(o.code)+' · '+Object.keys(subs).length+' مواد</small></span><span class="tick">✓</span>';
+    b.addEventListener('click',function(){ selCode=o.group; if(o.sec) SC.setSection(o.sec); else SC.setGroup(o.group); render(); closeSheet(); });
     box.appendChild(b);
   });
 }
